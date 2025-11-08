@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test WebSocket SuiviXpress</title>
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+</head>
+<body>
+    <h1>Test WebSocket SuiviXpress</h1>
+    
+    <button onclick="connect()">Se connecter</button>
+    <button onclick="testPosition()">Test Position</button>
+    <button onclick="testChat()">Test Chat</button>
+    <button onclick="testAdmin()">Test Admin</button>
+    
+    <div id="messages"></div>
+
+    <script>
+        let socket;
+
+        function connect() {
+            socket = io('http://localhost:5000');
+            
+            socket.on('connect', () => {
+                log('Connecté au serveur');
+            });
+            
+            socket.on('livreur_position', (data) => {
+                log(`📍 Position livreur: ${JSON.stringify(data)}`);
+            });
+            
+            socket.on('new_chat_message', (data) => {
+                log(`Message: ${data.contenu}`);
+            });
+            
+            socket.on('nouvelle_livraison', (data) => {
+                log(`Notification: ${data.contenu}`);
+            });
+        }
+
+        function testPosition() {
+            socket.emit('join_session_position', {
+                session_id: 'MADA01',
+                role: 'livreur',
+                user_id: 1
+            });
+            
+            socket.emit('position_update', {
+                session_id: 'MADA01',
+                role: 'livreur',
+                user_id: 1,
+                position: {lat: -18.8792, lng: 47.5079}
+            });
+            
+            log('Position envoyée');
+        }
+
+        function testChat() {
+            socket.emit('join_chat', {
+                session_id: 'MADA01',
+                role: 'client',
+                user_id: 1
+            });
+            
+            socket.emit('send_message', {
+                session_id: 'MADA01',
+                expediteur_id: 1,
+                role_expediteur: 'client',
+                contenu: 'Bonjour depuis le test web!'
+            });
+            
+            log('Message envoyé');
+        }
+
+        function testAdmin() {
+            socket.emit('admin_join_all_positions', {
+                admin_id: 1
+            });
+            
+            socket.emit('join_notifications', {
+                user_id: 1,
+                role: 'admin'
+            });
+            
+            log('Mode admin activé');
+        }
+
+        function log(message) {
+            const div = document.getElementById('messages');
+            div.innerHTML += `<p>${new Date().toLocaleTimeString()}: ${message}</p>`;
+        }
+    </script>
+</body>
+</html>
